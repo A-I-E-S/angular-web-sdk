@@ -28,7 +28,9 @@ import {
   FORM_LABEL_CLASS,
 } from '../form-field.classes';
 import {
+  buildCalendarMonthPresets,
   buildDateRangePresets,
+  calendarMonthPresetYear,
   type DateRangePreset,
 } from './date-range.presets';
 
@@ -179,6 +181,38 @@ const PANEL_CLASS =
             </button>
           }
         </div>
+        @if (showCalendarMonths()) {
+          <div
+            class="flex flex-col gap-1.5"
+            role="group"
+            [attr.aria-label]="calendarMonthsLabel()"
+          >
+            <span
+              class="text-caption font-medium text-neutral-600 dark:text-neutral-400"
+            >
+              {{ calendarMonthsLabel() }}
+            </span>
+            <div class="grid grid-cols-3 gap-1.5">
+              @for (preset of calendarMonthPresets(); track preset.id) {
+                <button
+                  type="button"
+                  class="cursor-pointer rounded-md border px-2 py-1 text-caption font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-50 dark:text-white"
+                  [class.border-ink]="isActivePreset(preset)"
+                  [class.bg-background-welcome]="isActivePreset(preset)"
+                  [class.dark:border-white]="isActivePreset(preset)"
+                  [class.dark:bg-white/10]="isActivePreset(preset)"
+                  [class.border-border]="!isActivePreset(preset)"
+                  [class.dark:border-white/15]="!isActivePreset(preset)"
+                  [attr.aria-pressed]="isActivePreset(preset)"
+                  [disabled]="disabled() || preset.disabled"
+                  (click)="applyPreset(preset)"
+                >
+                  {{ preset.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
         <africanies-date-picker
           [label]="startLabel()"
           [value]="start()"
@@ -235,6 +269,15 @@ export class DateRangeComponent implements ControlValueAccessor {
 
   /** Shortcut for 1 January through 31 December of the current year. */
   readonly thisYearLabel = input('This year');
+
+  /** When true, show Jan–Dec shortcuts for the year of the start date (or today). */
+  readonly showCalendarMonths = input(false, { transform: booleanAttribute });
+
+  /** Accessible label for the calendar month grid. */
+  readonly calendarMonthsLabel = input('Months');
+
+  /** BCP 47 locale for month shortcut labels (e.g. `en`, `zh`). */
+  readonly calendarMonthsLocale = input<string | undefined>(undefined);
 
   /** Helper copy. Hidden while {@link error} is set. */
   readonly hint = input<string | undefined>(undefined);
@@ -301,6 +344,17 @@ export class DateRangeComponent implements ControlValueAccessor {
       max: this.max(),
     }),
   );
+
+  protected readonly calendarMonthPresets = computed(() => {
+    if (!this.showCalendarMonths()) {
+      return [];
+    }
+    const year = calendarMonthPresetYear(this.start(), new Date());
+    return buildCalendarMonthPresets(year, this.calendarMonthsLocale(), {
+      min: this.min(),
+      max: this.max(),
+    });
+  });
 
   protected readonly shellClass = computed(() => {
     let classes = `${FORM_FIELD_CLASS} text-left`;
@@ -426,7 +480,7 @@ export class DateRangeComponent implements ControlValueAccessor {
   private openPanel(): void {
     const origin = this.triggerOrigin()?.elementRef.nativeElement;
     const triggerWidth = origin?.getBoundingClientRect().width ?? 0;
-    this.panelWidth.set(Math.max(triggerWidth, 288));
+    this.panelWidth.set(Math.max(triggerWidth, this.showCalendarMonths() ? 320 : 288));
     this.open.set(true);
   }
 

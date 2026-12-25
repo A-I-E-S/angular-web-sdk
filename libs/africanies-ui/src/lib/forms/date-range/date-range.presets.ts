@@ -1,5 +1,9 @@
 /** Inclusive shortcuts shown in the date-range panel. */
-export type DateRangePresetId = 'last7Days' | 'thisMonth' | 'thisYear';
+export type DateRangePresetId =
+  | 'last7Days'
+  | 'thisMonth'
+  | 'thisYear'
+  | `month-${string}`;
 
 /** One shortcut and the inclusive range it applies. */
 export interface DateRangePreset {
@@ -67,6 +71,49 @@ export function buildDateRangePresets(
   }));
 }
 
+/**
+ * Twelve calendar months for one year (1st through last day, inclusive).
+ * Labels use the short month name for `locale` when provided.
+ */
+export function buildCalendarMonthPresets(
+  year: number,
+  locale?: string,
+  bounds?: { min?: string; max?: string },
+): DateRangePreset[] {
+  if (!Number.isInteger(year) || year < 1) {
+    return [];
+  }
+  const loc = locale?.trim() || undefined;
+  const presets: DateRangePreset[] = [];
+  for (let month = 1; month <= 12; month++) {
+    const start = `${year}-${pad2(month)}-01`;
+    const lastDay = new Date(year, month, 0).getDate();
+    const end = `${year}-${pad2(month)}-${pad2(lastDay)}`;
+    const label = new Date(year, month - 1, 1).toLocaleString(loc, {
+      month: 'short',
+    });
+    presets.push({
+      id: `month-${pad2(month)}`,
+      label,
+      start,
+      end,
+      disabled: !fitsBounds(start, end, bounds?.min, bounds?.max),
+    });
+  }
+  return presets;
+}
+
+/** Year used for calendar-month shortcuts (from start date or today). */
+export function calendarMonthPresetYear(
+  start: string | null | undefined,
+  today = new Date(),
+): number {
+  if (start && /^\d{4}-\d{2}-\d{2}$/.test(start)) {
+    return Number(start.slice(0, 4));
+  }
+  return today.getFullYear();
+}
+
 function fitsBounds(
   start: string,
   end: string,
@@ -86,4 +133,8 @@ function toIsoDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
 }

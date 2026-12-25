@@ -2,7 +2,10 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DateRangeComponent } from './date-range.component';
-import { buildDateRangePresets } from './date-range.presets';
+import {
+  buildCalendarMonthPresets,
+  buildDateRangePresets,
+} from './date-range.presets';
 
 @Component({
   standalone: true,
@@ -111,5 +114,27 @@ describe('buildDateRangePresets', () => {
     expect(presets.find((preset) => preset.id === 'thisYear')?.disabled).toBe(
       true,
     );
+  });
+});
+
+describe('buildCalendarMonthPresets', () => {
+  it('returns full calendar months for a year', () => {
+    const presets = buildCalendarMonthPresets(2026, 'en');
+    expect(presets).toHaveLength(12);
+    expect(presets[0]).toMatchObject({
+      id: 'month-01',
+      start: '2026-01-01',
+      end: '2026-01-31',
+    });
+    expect(presets[1]).toMatchObject({
+      id: 'month-02',
+      start: '2026-02-01',
+      end: '2026-02-28',
+    });
+    expect(presets[11]).toMatchObject({
+      id: 'month-12',
+      start: '2026-12-01',
+      end: '2026-12-31',
+    });
   });
 });
